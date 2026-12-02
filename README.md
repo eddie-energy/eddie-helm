@@ -10,7 +10,7 @@ FlexiData GmbH developed this chart. The chart is a separate project from the [u
 
 [The chart guide](chart/README.md) is the authoritative installation and configuration documentation. It includes an installation using existing Secrets, public access, storage, network policies, workload controls, and verification commands. Start there and create a small private values file.
 
-Public HTTP, Kafka, and MQTT access is disabled by default. The bundled PostgreSQL and MQTT workloads each support one replica. The default EDDIE image is `v1.43.0`. Review the enabled connectors and replace the example configuration before using the deployment for production.
+Public HTTP, Kafka, and MQTT access is disabled by default. The bundled PostgreSQL and MQTT workloads each support one replica. The default EDDIE image is `v1.59.6`. Review the enabled connectors and replace the example configuration before using the deployment for production.
 
 | Documentation | Purpose |
 | --- | --- |

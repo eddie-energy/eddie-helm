@@ -11,14 +11,16 @@ FlexiData GmbH developed this chart as a separate project from the [EDDIE framew
 | Component | Chart default or requirement |
 | --- | --- |
 | Chart | `2.0.0` |
-| EDDIE core | `v1.43.0` |
+| EDDIE core | `v1.59.6` |
 | Kubernetes | `1.32` or later |
 | Strimzi operator | Locked dependency `1.3.1`, or a compatible separately installed operator |
 | Kafka | `4.3.2` |
 | PostgreSQL | `17.12` when bundled |
 | Helm | Helm 3 or Helm 4 |
 
-The default EDDIE image is `v1.43.0`. Changing `core.version` requires an application compatibility assessment and verification of the intended deployment.
+Set `core.version` explicitly to retain an existing application version during a
+staged dependency upgrade. Review connector settings and database migrations before
+switching the application image.
 
 Public HTTP, Kafka, and MQTT access is disabled by default. PostgreSQL and the selected MQTT broker each support one replica. Multiple internal Kafka brokers are supported when replication and ISR settings fit the broker count. External Kafka access currently requires one broker.
 
@@ -27,6 +29,8 @@ The defaults enable the simulation and AIIDA region connectors, the Kafka outbou
 On an existing release, follow the [staged Strimzi and Kafka upgrade](docs/KAFKA.md#upgrade-an-existing-strimzi-cluster)
 before switching to the new broker default. Back up PostgreSQL before applying the
 17.12 patch update and retain existing values, resource names and persistent volumes.
+For external Kafka, [provision the new CIM 1.12 topic](docs/KAFKA.md#prepare-topics)
+before switching EDDIE to `v1.59.6`.
 
 ## Install with existing Secrets
 

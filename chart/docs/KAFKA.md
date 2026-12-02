@@ -27,9 +27,9 @@ Its administrator owns brokers, storage, certificates, users, topics and ACLs.
 bundled cluster. They do not provision anything on an existing cluster.
 
 The application uses standard Kafka producer and consumer clients. It does not call
-the Strimzi API. This assessment follows the chart's pinned EDDIE `v1.43.0`, including
-its [Kafka client configuration](https://github.com/eddie-energy/eddie/blob/v1.43.0/outbound-connectors/outbound-kafka/src/main/java/energy/eddie/outbound/kafka/KafkaOutboundConnector.java),
-[topic names](https://github.com/eddie-energy/eddie/blob/v1.43.0/outbound-connectors/outbound-shared/src/main/java/energy/eddie/outbound/shared/TopicConfiguration.java)
+the Strimzi API. This assessment follows the chart's default EDDIE `v1.59.6`, including
+its [Kafka client configuration](https://github.com/eddie-energy/eddie/blob/v1.59.6/outbound-connectors/outbound-kafka/src/main/java/energy/eddie/outbound/kafka/KafkaOutboundConnector.java),
+[topic names](https://github.com/eddie-energy/eddie/blob/v1.59.6/outbound-connectors/outbound-shared/src/main/java/energy/eddie/outbound/shared/TopicConfiguration.java)
 and Kafka listener annotations. A different application version needs its own topic
 and compatibility review. Kafka 4.3.2 is the bundled broker default. An external
 cluster's minimum Kafka version depends on the application and service configuration.
@@ -146,8 +146,11 @@ Choose an EDDIE ID unique to this installation on a shared Kafka cluster. It res
 from `outboundConnectors.kafka.eddieId`, then `global.eddieId` (default `eddie`).
 Replacing the ID changes topic names and does not move existing messages or offsets.
 
-Precreate these 18 topics, substituting that ID for `<id>`. The bundled chart uses
-one partition per topic. Select a replication factor, minimum ISR and retention
+Precreate these 19 topics, substituting that ID for `<id>`. Add the CIM 1.12
+validated historical data topic before upgrading an existing deployment to
+`v1.59.6`. The bundled chart defaults to one partition per topic. An explicit
+entry under `kafka.topics` sets the partition count and replication for that
+topic. Select a replication factor, minimum ISR and retention
 appropriate for the external cluster. Precreation allows broker topic auto creation
 to stay disabled and avoids relying on application startup topic provisioning.
 There is no Schema Registry requirement. Payloads use the configured `xml` (chart
@@ -160,6 +163,7 @@ default) or `json` format, which eligible party clients must match.
 | EDDIE produces | `ep.<id>.cim_0_82.permission-md` |
 | EDDIE produces | `ep.<id>.cim_0_82.validated-historical-data-md` |
 | EDDIE produces | `ep.<id>.cim_1_04.validated-historical-data-md` |
+| EDDIE produces | `ep.<id>.cim_1_12.validated-historical-data-md` |
 | EDDIE produces | `ep.<id>.cim_1_04.near-real-time-data-md` |
 | EDDIE produces | `ep.<id>.cim_1_12.near-real-time-data-md` |
 | EDDIE produces | `ep.<id>.cim_1_12.acknowledgement-md` |
@@ -174,11 +178,9 @@ default) or `json` format, which eligible party clients must match.
 | EDDIE consumes | `fw.<id>.cim_1_12.min-max-envelope-md` |
 | EDDIE consumes | `fw.<id>.agnostic.opaque-envelope` |
 
-The retransmission listener uses `redistribution-transaction-rd` in `v1.43.0`, even
-though that version's operation guide calls it `retransmissions`. Follow the listener
-and the table above. The six unprefixed legacy topics in `kafka.topics` are additional
-bundled resources, not topics used by the pinned connector. Existing integrations
-which use them must arrange their own provisioning.
+The retransmission listener uses `redistribution-transaction-rd`. The six unprefixed
+legacy topics in `kafka.topics` are additional bundled resources. Existing integrations
+which use them with an external Kafka cluster must arrange their own provisioning.
 
 ## Prepare permissions and message limits
 

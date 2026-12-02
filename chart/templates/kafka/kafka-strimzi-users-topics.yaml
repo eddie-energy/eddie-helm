@@ -152,6 +152,7 @@ spec:
   "ep.%s.cim_0_82.permission-md"
   "ep.%s.cim_0_82.validated-historical-data-md"
   "ep.%s.cim_1_04.validated-historical-data-md"
+  "ep.%s.cim_1_12.validated-historical-data-md"
   "ep.%s.cim_1_04.near-real-time-data-md"
   "ep.%s.cim_1_12.near-real-time-data-md"
   "ep.%s.cim_1_12.acknowledgement-md"
@@ -166,8 +167,13 @@ spec:
   "fw.%s.cim_1_12.min-max-envelope-md"
   "fw.%s.agnostic.opaque-envelope"
 }}
+{{- $customTopics := dict }}
+{{- range $kafka.topics }}
+{{- $_ := set $customTopics .name true }}
+{{- end }}
 {{- range $topicPattern := $topics }}
 {{- $topicName := printf $topicPattern $eddieId }}
+{{- if not (hasKey $customTopics $topicName) }}
 apiVersion: kafka.strimzi.io/v1
 kind: KafkaTopic
 metadata:
@@ -181,6 +187,7 @@ spec:
   partitions: 1
   replicas: {{ $kafka.strimzi.defaultReplicationFactor | default 1 }}
 ---
+{{- end }}
 {{- end }}
 {{- range $kafka.topics }}
 apiVersion: kafka.strimzi.io/v1

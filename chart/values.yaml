@@ -23,7 +23,7 @@ ingress:
 core:
   replicaCount: 1
   image: "ghcr.io/eddie-energy/eddie"
-  version: "v1.43.0"
+  version: "v1.59.6"
   logLevel: "INFO"
   # Optional Spring Boot 4 response buffer, for example 20MB.
   httpCodecsMaxInMemorySize: ""

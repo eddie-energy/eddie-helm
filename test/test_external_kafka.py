@@ -229,8 +229,22 @@ class ExternalKafkaTests(unittest.TestCase):
         docs = render({"global": {"eddieId": "fallback"}, "outboundConnectors": {"kafka": {"eddieId": "custom-id"}}})
         topics = {d["spec"]["topicName"] for d in docs if d["kind"] == "KafkaTopic"
                   and d["spec"]["topicName"].startswith(("ep.custom-id.", "fw.custom-id."))}
-        self.assertEqual(len(topics), 18)
+        self.assertEqual(len(topics), 19)
         self.assertEqual(documented, topics)
+
+    def test_explicit_cim_1_12_historical_topic_preserves_settings(self):
+        topic_name = "ep.eddie.cim_1_12.validated-historical-data-md"
+        default = [doc for doc in render()
+                   if doc["kind"] == "KafkaTopic" and doc["spec"]["topicName"] == topic_name]
+        self.assertEqual(len(default), 1)
+        self.assertEqual(default[0]["spec"]["partitions"], 1)
+        values = {"kafka": {"replicaCount": 2,
+                            "topics": [{"name": topic_name, "partitions": 3, "replicationFactor": 2}]}}
+        custom = [doc for doc in render(values)
+                  if doc["kind"] == "KafkaTopic" and doc["spec"]["topicName"] == topic_name]
+        self.assertEqual(len(custom), 1)
+        self.assertEqual(custom[0]["metadata"]["name"], default[0]["metadata"]["name"])
+        self.assertEqual(custom[0]["spec"], {"topicName": topic_name, "partitions": 3, "replicas": 2})
 
 
 if __name__ == "__main__":
