@@ -10,6 +10,11 @@ Both supported brokers use the EDDIE MQTT authentication tables in PostgreSQL. T
 
 Mosquitto uses `mosquitto-go-auth`. The chart creates a local account using `regionConnectors.aiida.mqtt.username` and the `mqttPassword` credential. The default username is `eddie`. EDDIE core uses the same username. Keep the account and the core client credentials aligned.
 
+The default image includes [Go Auth 3.6.0](https://github.com/lhns/mosquitto-go-auth/releases/tag/3.6.0)
+and Mosquitto 2.1.2. MQTT wildcard ACLs starting with `#` or `+` now require
+an explicit grant for topics that start with `$`, such as `$SYS/#`.
+The plugin cache starts empty after the broker restarts with the new image.
+
 Select HiveMQ with:
 
 ```yaml
@@ -171,7 +176,9 @@ regionConnectors:
 
 The chart passes a nonempty prefix as `REGION_CONNECTOR_AT_EDA_CONVERSATION_ID_PREFIX` only when the Ponton connector is enabled. The default is an empty string. Omitting the setting or keeping it empty emits no prefix environment variable and preserves the application's default ID generation. Prefixes may contain only ASCII letters and digits. EDDIE validates the complete generated ID against the EDA length limit.
 
-Use an EDDIE image that supports `region-connector.at.eda.conversation-id.prefix`, such as `v1.51.4` or `v1.52.4`. The chart's default image remains `v1.43.0` and does not support this property. Configure the corresponding Messenger routing rule separately. See the [Austrian connector documentation](https://architecture.eddie.energy/framework/1-running/region-connectors/region-connector-at-eda.html).
+The default EDDIE `v1.59.6` image supports this property. Keep the prefix unset
+if you retain the older `v1.43.0` image. Configure the corresponding Messenger
+routing rule separately. See the [Austrian connector documentation](https://architecture.eddie.energy/framework/1-running/region-connectors/region-connector-at-eda.html).
 
 ### TLS trust
 

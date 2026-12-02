@@ -72,6 +72,35 @@ class ExternalKafkaTests(unittest.TestCase):
                          {"name": "review-kafka-core-user", "key": "password"})
         self.assertEqual(len([d for d in docs if d["kind"] == "Kafka"]), 1)
 
+    def test_strimzi_upgrade_can_stage_the_broker_and_metadata_versions(self):
+        operator_values = {"strimziOperator": {"enabled": True}}
+        docs = render(operator_values, extra=("--kube-version", "1.32.0"))
+        kafka = resource(docs, "Kafka", "-kafka")["spec"]["kafka"]
+        self.assertEqual(kafka["version"], "4.3.2")
+        self.assertNotIn("metadataVersion", kafka)
+        operator = resource(docs, "Deployment", "strimzi-cluster-operator")
+        container = operator["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(container["image"], "quay.io/strimzi/operator:1.3.1")
+        env = {entry["name"]: entry["value"] for entry in container["env"] if "value" in entry}
+        kafka_images = dict(line.split("=", 1) for line in env["STRIMZI_KAFKA_IMAGES"].splitlines() if line)
+        self.assertEqual(kafka_images["4.3.2"], "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2")
+        self.assertEqual(kafka_images["4.3.0"], "quay.io/strimzi/kafka:1.3.1-kafka-4.3.0")
+
+        staged_values = merge(operator_values, {
+            "kafka": {"strimzi": {"kafkaVersion": "4.3.0", "metadataVersion": "4.3-IV0"}},
+        })
+        staged = resource(render(staged_values), "Kafka", "-kafka")["spec"]["kafka"]
+        self.assertEqual((staged["version"], staged["metadataVersion"]), ("4.3.0", "4.3-IV0"))
+        old_cluster = render(operator_values, extra=("--kube-version", "1.31.0"), check=False)
+        self.assertNotEqual(old_cluster.returncode, 0)
+        self.assertIn("requires kubeVersion", old_cluster.stderr)
+
+    def test_administrator_cluster_acl_has_only_a_resource_type(self):
+        admin = resource(render(), "KafkaUser", "-kafka-admin-user")
+        cluster_rules = [rule for rule in admin["spec"]["authorization"]["acls"]
+                         if rule["resource"]["type"] == "cluster"]
+        self.assertEqual(cluster_rules, [{"resource": {"type": "cluster"}, "operations": ["All"]}])
+
     def test_external_kafka_requires_explicit_opt_in(self):
         bundled = render()
         for external in (None, {}, {"enabled": False}, {"enabled": "false"},
@@ -200,8 +229,22 @@ class ExternalKafkaTests(unittest.TestCase):
         docs = render({"global": {"eddieId": "fallback"}, "outboundConnectors": {"kafka": {"eddieId": "custom-id"}}})
         topics = {d["spec"]["topicName"] for d in docs if d["kind"] == "KafkaTopic"
                   and d["spec"]["topicName"].startswith(("ep.custom-id.", "fw.custom-id."))}
-        self.assertEqual(len(topics), 18)
+        self.assertEqual(len(topics), 19)
         self.assertEqual(documented, topics)
+
+    def test_explicit_cim_1_12_historical_topic_preserves_settings(self):
+        topic_name = "ep.eddie.cim_1_12.validated-historical-data-md"
+        default = [doc for doc in render()
+                   if doc["kind"] == "KafkaTopic" and doc["spec"]["topicName"] == topic_name]
+        self.assertEqual(len(default), 1)
+        self.assertEqual(default[0]["spec"]["partitions"], 1)
+        values = {"kafka": {"replicaCount": 2,
+                            "topics": [{"name": topic_name, "partitions": 3, "replicationFactor": 2}]}}
+        custom = [doc for doc in render(values)
+                  if doc["kind"] == "KafkaTopic" and doc["spec"]["topicName"] == topic_name]
+        self.assertEqual(len(custom), 1)
+        self.assertEqual(custom[0]["metadata"]["name"], default[0]["metadata"]["name"])
+        self.assertEqual(custom[0]["spec"], {"topicName": topic_name, "partitions": 3, "replicas": 2})
 
 
 if __name__ == "__main__":

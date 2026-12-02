@@ -23,7 +23,7 @@ ingress:
 core:
   replicaCount: 1
   image: "ghcr.io/eddie-energy/eddie"
-  version: "v1.43.0"
+  version: "v1.59.6"
   logLevel: "INFO"
   # Optional Spring Boot 4 response buffer, for example 20MB.
   httpCodecsMaxInMemorySize: ""
@@ -96,7 +96,7 @@ postgres:
     ephemeralStorage: { min: "50Mi", max: "2Gi" }
   replicaCount: 1
   image: "postgres"
-  version: "17.10"
+  version: "17.12"
   imagePullPolicy: IfNotPresent
 
 mqtt:
@@ -139,7 +139,7 @@ mqtt:
     ephemeralStorage: { min: "50Mi", max: "1Gi" }
   replicaCount: 1
   versions:
-    mosquitto: "3.5.0-mosquitto_2.1.2"
+    mosquitto: "3.6.0-mosquitto_2.1.2"
     hivemq: "sha-78a19bd"
 
 kafka:
@@ -179,7 +179,7 @@ kafka:
       privateKeyEncoding: "PKCS8"
   externalPort: 9095
   strimzi:
-    kafkaVersion: "4.3.0"
+    kafkaVersion: "4.3.2"
   controllerUser:
     # Defaults to <release>-kafka-admin-user when unset.
     name: ""

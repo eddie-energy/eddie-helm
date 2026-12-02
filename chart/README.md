@@ -10,18 +10,27 @@ FlexiData GmbH developed this chart as a separate project from the [EDDIE framew
 
 | Component | Chart default or requirement |
 | --- | --- |
-| Chart | `1.3.0` |
-| EDDIE core | `v1.43.0` |
-| Kubernetes | `1.30` or later |
-| Strimzi operator | Locked dependency `1.1.0`, or a compatible separately installed operator |
-| Kafka | `4.3.0` |
+| Chart | `2.0.0` |
+| EDDIE core | `v1.59.6` |
+| Kubernetes | `1.32` or later |
+| Strimzi operator | Locked dependency `1.3.1`, or a compatible separately installed operator |
+| Kafka | `4.3.2` |
+| PostgreSQL | `17.12` when bundled |
 | Helm | Helm 3 or Helm 4 |
 
-The default EDDIE image is `v1.43.0`. Changing `core.version` requires an application compatibility assessment and verification of the intended deployment.
+Set `core.version` explicitly to retain an existing application version during a
+staged dependency upgrade. Review connector settings and database migrations before
+switching the application image.
 
 Public HTTP, Kafka, and MQTT access is disabled by default. PostgreSQL and the selected MQTT broker each support one replica. Multiple internal Kafka brokers are supported when replication and ISR settings fit the broker count. External Kafka access currently requires one broker.
 
 The defaults enable the simulation and AIIDA region connectors, the Kafka outbound connector, and the admin console. Simulation data and the demo page are intended for evaluation. Review these features before using the deployment for production.
+
+On an existing release, follow the [staged Strimzi and Kafka upgrade](docs/KAFKA.md#upgrade-an-existing-strimzi-cluster)
+before switching to the new broker default. Back up PostgreSQL before applying the
+17.12 patch update and retain existing values, resource names and persistent volumes.
+For external Kafka, [provision the new CIM 1.12 topic](docs/KAFKA.md#prepare-topics)
+before switching EDDIE to `v1.59.6`.
 
 ## Install with existing Secrets
 
@@ -51,7 +60,7 @@ To install the pinned operator separately:
 
 ```sh
 helm upgrade --install strimzi oci://quay.io/strimzi-helm/strimzi-kafka-operator \
-  --version 1.1.0 --namespace eddie --wait --timeout 5m
+  --version 1.3.1 --namespace eddie --wait --timeout 5m
 ```
 
 Alternatively, set `strimziOperator.enabled: true` in the EDDIE values file. This installs the locked dependency as part of the EDDIE release. The bundled operator normally creates cluster resources. Keep it disabled when a shared Strimzi installation already owns those resources.
@@ -139,10 +148,10 @@ Use the complete registry reference announced for the selected release. Replace 
 
 ```sh
 CHART_REF="oci://<registry>/<namespace>/eddie"
-helm show chart "$CHART_REF" --version 1.3.0
-helm template eddie "$CHART_REF" --version 1.3.0 \
+helm show chart "$CHART_REF" --version 2.0.0
+helm template eddie "$CHART_REF" --version 2.0.0 \
   -n eddie -f values.local.yaml > rendered.local.yaml
-helm upgrade --install eddie "$CHART_REF" --version 1.3.0 \
+helm upgrade --install eddie "$CHART_REF" --version 2.0.0 \
   --namespace eddie -f values.local.yaml --wait --timeout 10m
 ```
 
