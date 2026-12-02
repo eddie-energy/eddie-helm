@@ -31,8 +31,43 @@ the Strimzi API. This assessment follows the chart's pinned EDDIE `v1.43.0`, inc
 its [Kafka client configuration](https://github.com/eddie-energy/eddie/blob/v1.43.0/outbound-connectors/outbound-kafka/src/main/java/energy/eddie/outbound/kafka/KafkaOutboundConnector.java),
 [topic names](https://github.com/eddie-energy/eddie/blob/v1.43.0/outbound-connectors/outbound-shared/src/main/java/energy/eddie/outbound/shared/TopicConfiguration.java)
 and Kafka listener annotations. A different application version needs its own topic
-and compatibility review. Kafka 4.3.0 is the bundled broker default, not a verified
-minimum version for an external service.
+and compatibility review. Kafka 4.3.2 is the bundled broker default. An external
+cluster's minimum Kafka version depends on the application and service configuration.
+
+## Upgrade an existing Strimzi cluster
+
+This sequence applies to Kafka resources managed by the chart. An external Kafka
+service remains under its existing owner's upgrade process. The Helm chart requires
+Kubernetes 1.32 or later in either mode.
+
+1. Back up Kafka, PostgreSQL and the release values. Record the current Strimzi,
+   Kafka and KRaft metadata versions, release and resource names, and storage settings.
+   Keep the existing operator owner, namespace watch scope, and Kafka resource and
+   PVC names. Complete the [Strimzi API conversion][strimzi-api-conversion] before
+   the upgrade if any Strimzi resources still use pre-v1 APIs.
+2. Upgrade the existing operator to Strimzi 1.3.1 while retaining the currently
+   running Kafka and KRaft metadata versions. If EDDIE owns the operator, set
+   `kafka.strimzi.kafkaVersion` and `kafka.strimzi.metadataVersion` explicitly
+   during this chart upgrade. Keep existing application and PostgreSQL image tags
+   explicit if upgrading those workloads separately. For a shared operator, update
+   its own release and leave `strimziOperator.enabled: false` on EDDIE. Strimzi 1.3.1
+   supports Kafka 4.2.0 through 4.2.2 and 4.3.0 through 4.3.2. See the
+   [Strimzi upgrade guidance][strimzi-upgrade] for older brokers.
+3. If the operator is managed by Helm, apply the Strimzi 1.3.1 CRDs manually
+   after upgrading the operator, as described in the [Strimzi Helm upgrade
+   instructions][strimzi-helm-upgrade]. Confirm the CRDs are established, the
+   operator is ready and the existing Kafka cluster has reconciled.
+4. Set `kafka.strimzi.kafkaVersion: "4.3.2"` while retaining the current
+   `kafka.strimzi.metadataVersion`. Wait for all broker and controller pods to
+   roll and verify Kafka readiness, client connectivity, and consumer progress.
+5. After verifying the broker update, review the [Kafka metadata upgrade][strimzi-kafka-upgrade].
+   Upgrade the KRaft metadata separately if needed. A metadata upgrade can prevent
+   downgrading Kafka. A single broker can be unavailable during a roll.
+
+[strimzi-api-conversion]: https://strimzi.io/docs/operators/1.0.0/deploying#assembly-api-conversion-str
+[strimzi-upgrade]: https://strimzi.io/docs/operators/1.3.1/deploying#con-upgrade-paths-kafka-versions-str
+[strimzi-helm-upgrade]: https://strimzi.io/docs/operators/1.3.1/deploying#upgrading_the_cluster_operator_using_a_helm_chart
+[strimzi-kafka-upgrade]: https://strimzi.io/docs/operators/1.3.1/deploying#proc-upgrade-kafka-kraft-str
 
 ## Prepare connectivity and credentials
 

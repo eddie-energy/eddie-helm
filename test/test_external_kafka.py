@@ -72,6 +72,35 @@ class ExternalKafkaTests(unittest.TestCase):
                          {"name": "review-kafka-core-user", "key": "password"})
         self.assertEqual(len([d for d in docs if d["kind"] == "Kafka"]), 1)
 
+    def test_strimzi_upgrade_can_stage_the_broker_and_metadata_versions(self):
+        operator_values = {"strimziOperator": {"enabled": True}}
+        docs = render(operator_values, extra=("--kube-version", "1.32.0"))
+        kafka = resource(docs, "Kafka", "-kafka")["spec"]["kafka"]
+        self.assertEqual(kafka["version"], "4.3.2")
+        self.assertNotIn("metadataVersion", kafka)
+        operator = resource(docs, "Deployment", "strimzi-cluster-operator")
+        container = operator["spec"]["template"]["spec"]["containers"][0]
+        self.assertEqual(container["image"], "quay.io/strimzi/operator:1.3.1")
+        env = {entry["name"]: entry["value"] for entry in container["env"] if "value" in entry}
+        kafka_images = dict(line.split("=", 1) for line in env["STRIMZI_KAFKA_IMAGES"].splitlines() if line)
+        self.assertEqual(kafka_images["4.3.2"], "quay.io/strimzi/kafka:1.3.1-kafka-4.3.2")
+        self.assertEqual(kafka_images["4.3.0"], "quay.io/strimzi/kafka:1.3.1-kafka-4.3.0")
+
+        staged_values = merge(operator_values, {
+            "kafka": {"strimzi": {"kafkaVersion": "4.3.0", "metadataVersion": "4.3-IV0"}},
+        })
+        staged = resource(render(staged_values), "Kafka", "-kafka")["spec"]["kafka"]
+        self.assertEqual((staged["version"], staged["metadataVersion"]), ("4.3.0", "4.3-IV0"))
+        old_cluster = render(operator_values, extra=("--kube-version", "1.31.0"), check=False)
+        self.assertNotEqual(old_cluster.returncode, 0)
+        self.assertIn("requires kubeVersion", old_cluster.stderr)
+
+    def test_administrator_cluster_acl_has_only_a_resource_type(self):
+        admin = resource(render(), "KafkaUser", "-kafka-admin-user")
+        cluster_rules = [rule for rule in admin["spec"]["authorization"]["acls"]
+                         if rule["resource"]["type"] == "cluster"]
+        self.assertEqual(cluster_rules, [{"resource": {"type": "cluster"}, "operations": ["All"]}])
+
     def test_external_kafka_requires_explicit_opt_in(self):
         bundled = render()
         for external in (None, {}, {"enabled": False}, {"enabled": "false"},

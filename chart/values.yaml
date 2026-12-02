@@ -96,7 +96,7 @@ postgres:
     ephemeralStorage: { min: "50Mi", max: "2Gi" }
   replicaCount: 1
   image: "postgres"
-  version: "17.10"
+  version: "17.12"
   imagePullPolicy: IfNotPresent
 
 mqtt:
@@ -179,7 +179,7 @@ kafka:
       privateKeyEncoding: "PKCS8"
   externalPort: 9095
   strimzi:
-    kafkaVersion: "4.3.0"
+    kafkaVersion: "4.3.2"
   controllerUser:
     # Defaults to <release>-kafka-admin-user when unset.
     name: ""
