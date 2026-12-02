@@ -5,6 +5,7 @@
 - Require Kubernetes 1.32 or later for Strimzi 1.3.1 and default the bundled Kafka cluster to 4.3.2.
 - Remove the unsupported name and pattern type from the administrator's cluster ACL. Its operations and other ACLs are unchanged.
 - Use PostgreSQL 17.12 for the bundled database and MQTT role provisioning. The EDDIE core image remains at `v1.43.0`.
+- Update the Mosquitto Go Auth plugin to 3.6.0. The image still contains Mosquitto 2.1.2.
 - Document the [staged Kafka upgrade](docs/KAFKA.md#upgrade-an-existing-strimzi-cluster) and retain the existing Kafka and image overrides.
 
 ## 1.3.0

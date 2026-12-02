@@ -48,7 +48,7 @@ Kubernetes 1.32 or later in either mode.
 2. Upgrade the existing operator to Strimzi 1.3.1 while retaining the currently
    running Kafka and KRaft metadata versions. If EDDIE owns the operator, set
    `kafka.strimzi.kafkaVersion` and `kafka.strimzi.metadataVersion` explicitly
-   during this chart upgrade. Keep existing application and PostgreSQL image tags
+   during this chart upgrade. Keep existing EDDIE, PostgreSQL and MQTT image tags
    explicit if upgrading those workloads separately. For a shared operator, update
    its own release and leave `strimziOperator.enabled: false` on EDDIE. Strimzi 1.3.1
    supports Kafka 4.2.0 through 4.2.2 and 4.3.0 through 4.3.2. See the

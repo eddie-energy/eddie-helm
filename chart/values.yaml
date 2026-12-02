@@ -139,7 +139,7 @@ mqtt:
     ephemeralStorage: { min: "50Mi", max: "1Gi" }
   replicaCount: 1
   versions:
-    mosquitto: "3.5.0-mosquitto_2.1.2"
+    mosquitto: "3.6.0-mosquitto_2.1.2"
     hivemq: "sha-78a19bd"
 
 kafka:

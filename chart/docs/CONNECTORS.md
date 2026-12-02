@@ -10,6 +10,11 @@ Both supported brokers use the EDDIE MQTT authentication tables in PostgreSQL. T
 
 Mosquitto uses `mosquitto-go-auth`. The chart creates a local account using `regionConnectors.aiida.mqtt.username` and the `mqttPassword` credential. The default username is `eddie`. EDDIE core uses the same username. Keep the account and the core client credentials aligned.
 
+The default image includes [Go Auth 3.6.0](https://github.com/lhns/mosquitto-go-auth/releases/tag/3.6.0)
+and Mosquitto 2.1.2. MQTT wildcard ACLs starting with `#` or `+` now require
+an explicit grant for topics that start with `$`, such as `$SYS/#`.
+The plugin cache starts empty after the broker restarts with the new image.
+
 Select HiveMQ with:
 
 ```yaml
